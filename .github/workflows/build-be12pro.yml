@@ -8,8 +8,11 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Checkout repository
+      - name: Checkout 25.12-dev-wifi7
         uses: actions/checkout@v4
+        with:
+          repository: chasey-dev/immortalwrt-mt798x-rebase
+          ref: 25.12-dev-wifi7
 
       - name: Free up disk space
         run: |
@@ -30,20 +33,14 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Generate .config
+      - name: Prepare .config for Tenda BE12 Pro
         run: |
-          cat << 'EOF' > .config
-          CONFIG_TARGET_mediatek=y
-          CONFIG_TARGET_mediatek_filogic=y
-          CONFIG_TARGET_mediatek_filogic_DEVICE_tenda_be12-pro=y
-          CONFIG_PACKAGE_luci=y
-          CONFIG_PACKAGE_luci-ssl=y
-          CONFIG_PACKAGE_luci-i18n-base-ru=y
-          CONFIG_PACKAGE_luci-app-mtwifi-cfg=y
-          CONFIG_PACKAGE_luci-app-turboacc-mtk=y
-          CONFIG_PACKAGE_irqbalance=y
-          EOF
+          cp defconfig/low-mem-512m/mt7987-mt7992-be7200.config .config
+          sed -i '/routerich_be7200/d' .config
+          echo 'CONFIG_PACKAGE_luci=y' >> .config
+          echo 'CONFIG_PACKAGE_luci-i18n-base-ru=y' >> .config
           make defconfig
+          grep "tenda_be12-pro" .config
 
       - name: Download sources
         run: make download -j8
